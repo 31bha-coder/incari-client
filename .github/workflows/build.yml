@@ -1,0 +1,47 @@
+name: Build Incari Client
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Run Incari Setup
+        run: |
+          chmod +x incari gradlew
+          ./incari setup
+
+      - name: Install Dependencies & Download Assets
+        run: |
+          npm ci
+          ./incari assets
+
+      - name: Compile Browser Build
+        env:
+          GRADLE_OPTS: "-Xmx13g -XX:+UseG1GC"
+        run: ./incari build
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: incari-web-build
+          path: |
+            dist/
+            build/
+            app-web/build/
+          if-no-files-found: ignore
